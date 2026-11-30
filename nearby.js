@@ -4,7 +4,8 @@ const nearby = (() => {
   const get = (id) => document.getElementById(id);
   const filters = get("filters");
   const input = get("destination");
-  const radiusSelect = get("nearby-radius");
+  const radius = 500;
+  const initialMapZoom = 15;
   const results = get("destination-results");
   const message = get("destination-message");
   const picker = get("destination-picker");
@@ -157,9 +158,8 @@ const nearby = (() => {
   }
 
   function refreshStatus() {
-    const radius = Number(radiusSelect.value);
     const status = get("nearby-status");
-    get("nearby-summary").textContent = destination ? `반경 ${radius}m 적용 중` : "100m·200m";
+    get("nearby-summary").textContent = destination ? `반경 ${radius}m 적용 중` : `반경 ${radius}m`;
     get("clear-destination").hidden = !destination;
     status.hidden = !destination;
     status.textContent = destination ? `${destination.label} · 직선거리 ${radius}m 이내` : "";
@@ -279,10 +279,9 @@ const nearby = (() => {
 
   function pickMapPoint(point) {
     pendingPoint = point;
-    const radius = Number(radiusSelect.value);
     if (marker) {
       marker.setLatLng(point);
-      circle.setLatLng(point).setRadius(radius);
+      circle.setLatLng(point);
     } else {
       circle = window.L.circle(point, { radius, color: "#a0382d", weight: 2, fillOpacity: 0.12 }).addTo(map);
       marker = window.L.circleMarker(point, { radius: 7, color: "white", weight: 2, fillColor: "#a0382d", fillOpacity: 1 }).addTo(map);
@@ -324,7 +323,7 @@ const nearby = (() => {
       });
     }
     map.invalidateSize();
-    map.setView(initial, 17);
+    map.setView(initial, initialMapZoom);
     resetMapSelection();
     mapFeedback.textContent = "지도에서 원하는 지점을 눌러주세요.";
     if (center || destination) pickMapPoint(initial);
@@ -341,12 +340,11 @@ const nearby = (() => {
     showResults([]);
     showMessage();
   });
-  radiusSelect.addEventListener("change", refreshStatus);
   get("clear-destination").addEventListener("click", () => clear());
   get("open-destination-map").addEventListener("click", () => openMap());
   for (const [area, center] of Object.entries(cityCenters)) {
     get("map-" + area).addEventListener("click", () => {
-      map.setView(center, 17);
+      map.setView(center, initialMapZoom);
       resetMapSelection();
       mapLabel = null;
       mapFeedback.textContent = "지도에서 원하는 지점을 눌러주세요.";
@@ -366,12 +364,13 @@ const nearby = (() => {
   picker.addEventListener("click", (event) => {
     if (event.target === picker) picker.close();
   });
+  refreshStatus();
 
   return {
+    radius,
     clear,
     venuePoint,
     distanceTo,
     get point() { return destination?.point || null; },
-    get radius() { return Number(radiusSelect.value); },
   };
 })();

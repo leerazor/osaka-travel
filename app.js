@@ -40,6 +40,8 @@ const recognitionFilter = byId("recognition");
 const michelinOnly = byId("michelin-only");
 const sortFilter = byId("sort");
 const distanceOption = byId("distance-sort");
+const nearbySort = byId("nearby-sort");
+const nearbySortButtons = nearbySort.querySelectorAll("button");
 let selectedGenre = "all";
 let visibleLimit = pageSize;
 
@@ -368,6 +370,10 @@ function render() {
   byId("open-genre").textContent = genreNames[genre] || "전체 장르";
   byId("open-genre").setAttribute("aria-label", "장르 선택 · " + (genreNames[genre] || "전체 장르"));
   byId("result-count").textContent = `${ranked.length}곳`;
+  nearbySort.hidden = !nearby.point;
+  for (const button of nearbySortButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.sort === sort));
+  }
   const nearbyJump = byId("nearby-jump");
   nearbyJump.hidden = !nearby.point;
   if (nearby.point) nearbyJump.textContent = `주변 식당 ${ranked.length}곳 보기`;
@@ -383,10 +389,11 @@ function renderFromStart() {
 }
 
 function syncDistanceSort() {
+  const enteringNearby = nearby.point && distanceOption.disabled;
   distanceOption.hidden = !nearby.point;
   distanceOption.disabled = !nearby.point;
-  if (nearby.point) sortFilter.value = "distance";
-  else if (sortFilter.value === "distance") sortFilter.value = "rating";
+  if (enteringNearby) sortFilter.value = "distance";
+  if (!nearby.point && sortFilter.value === "distance") sortFilter.value = "rating";
 }
 
 byId("total-count").textContent = restaurants.length;
@@ -427,7 +434,13 @@ genrePicker.addEventListener("click", (event) => {
   if (event.target === genrePicker) genrePicker.close();
 });
 byId("search").addEventListener("input", renderFromStart);
-byId("sort").addEventListener("change", renderFromStart);
+sortFilter.addEventListener("change", renderFromStart);
+for (const button of nearbySortButtons) {
+  button.addEventListener("click", () => {
+    sortFilter.value = button.dataset.sort;
+    renderFromStart();
+  });
+}
 byId("load-more").addEventListener("click", () => {
   visibleLimit += pageSize;
   render();

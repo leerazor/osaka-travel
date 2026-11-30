@@ -80,6 +80,7 @@ h1 { margin: 0; font-size: clamp(2.15rem, 6vw, 4rem); line-height: 1.13; letter-
 .nearby-body button, .destination-map-controls button, .destination-map-controls a { min-height: 40px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: .875rem; font-weight: 700; }
 .destination-map-controls a { display: inline-flex; align-items: center; text-decoration: none; }
 .nearby-body button:hover, .destination-map-controls button:hover, .destination-map-controls a:hover { background: var(--soft-green); }
+#nearby-sort button[aria-pressed="true"] { background: var(--soft-green); border-color: #8fa88a; color: #315a31; }
 #find-destination, #apply-map-point { background: var(--forest); color: white; white-space: nowrap; }
 #apply-map-point:disabled { opacity: .5; cursor: default; }
 .nearby-note, .nearby-message, .nearby-status, #map-feedback { margin: 7px 0 0; font-size: .875rem; color: var(--muted); }

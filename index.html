@@ -7,13 +7,13 @@
   <meta name="description" content="난바와 우메다 맛집을 타베로그 평점, 1인 예산, 미쉐린 선정 여부로 찾아보세요.">
   <title>오사카 맛집 지도 · 난바·우메다</title>
   <link rel="stylesheet" href="./leaflet.css">
-  <link rel="stylesheet" href="./styles.css?v=5">
+  <link rel="stylesheet" href="./styles.css?v=6">
   <script src="./restaurants.js?v=3" defer></script>
   <script src="./venue-coordinates.js?v=1" defer></script>
   <script src="./leaflet.js" defer></script>
   <script src="./osaka-addresses.js?v=1" defer></script>
-  <script src="./nearby.js?v=2" defer></script>
-  <script src="./app.js?v=5" defer></script>
+  <script src="./nearby.js?v=3" defer></script>
+  <script src="./app.js?v=6" defer></script>
 </head>
 <body>
   <a class="skip" href="#results">맛집 목록으로 건너뛰기</a>
@@ -41,7 +41,7 @@
         <button class="reset" type="reset">초기화</button>
       </div>
       <details class="nearby-panel" id="nearby-panel">
-        <summary><strong>목적지 주변</strong> <span id="nearby-summary">100m·200m</span></summary>
+        <summary><strong>목적지 주변</strong> <span id="nearby-summary"></span></summary>
         <div class="nearby-body">
           <label class="sr-only" for="destination">목적지 주소 또는 Google 지도 좌표</label>
           <div class="destination-entry">
@@ -49,13 +49,6 @@
             <button type="button" id="find-destination">찾기</button>
           </div>
           <div class="nearby-actions">
-            <label class="select-label" for="nearby-radius">
-              <span>반경</span>
-              <select id="nearby-radius">
-                <option value="100">100m</option>
-                <option value="200" selected>200m</option>
-              </select>
-            </label>
             <button type="button" id="open-destination-map" aria-haspopup="dialog" aria-controls="destination-picker">지도에서 찍기</button>
             <button type="button" id="clear-destination" hidden>위치 해제</button>
           </div>
@@ -63,6 +56,10 @@
           <p class="nearby-message" id="destination-message" role="status" hidden></p>
           <div class="destination-results" id="destination-results" hidden></div>
           <p class="nearby-status" id="nearby-status" role="status" hidden></p>
+          <div class="nearby-actions" id="nearby-sort" role="group" aria-label="주변 식당 정렬" hidden>
+            <button type="button" data-sort="distance" aria-pressed="false">가까운 순</button>
+            <button type="button" data-sort="rating" aria-pressed="false">타베로그 평점순</button>
+          </div>
           <a id="nearby-jump" href="#results" hidden>주변 식당 보기</a>
         </div>
       </details>
@@ -125,7 +122,7 @@
         <h2 id="results-title" tabindex="-1"><span id="list-title">맛집 목록</span> <span id="result-count" aria-live="polite"></span></h2>
         <label class="sr-only" for="sort">정렬</label>
         <select id="sort" name="sort" form="filters">
-          <option value="rating">평점 높은 순</option>
+          <option value="rating">타베로그 평점순</option>
           <option value="price-low">예산 낮은 순</option>
           <option value="price-high">예산 높은 순</option>
           <option value="distance" id="distance-sort" hidden disabled>가까운 순</option>
