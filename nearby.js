@@ -12,6 +12,7 @@ const nearby = (() => {
   const applyMapPoint = get("apply-map-point");
   const cityCenters = { namba: [34.6667, 135.5014], umeda: [34.7022, 135.4959] };
   const housePattern = /([0-9]+|[一二三四五六七八九十]+)\s*(?:丁目|[-－−ー])\s*(\d+)\s*(?:番地?|[-－−ー])\s*(\d+)\s*号?/;
+  const romanHousePattern = /\b(\d{1,2})\s*(?:-?\s*cho(?:u)?me\s*-?\s*|-\s*)(\d{1,4})\s*-\s*(\d{1,4})\b/;
   const japaneseDigits = "〇一二三四五六七八九";
   let destination = null;
   let addressRequest = null;
@@ -68,9 +69,35 @@ const nearby = (() => {
     return { error: "이 링크에서 위치 좌표를 찾지 못했어요. Google 지도에 표시된 좌표를 복사해 붙여넣어 주세요." };
   }
 
+  function romanKey(text) {
+    return text.replace(/[^a-z]/g, "").replace(/ou/g, "o").replace(/([ou])\1/g, "$1").replace(/mb/g, "nb");
+  }
+
+  function japaneseAddressFromRoman(text) {
+    const plain = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/[‐‑–—−]/g, "-").replace(/〒?\s*\b\d{3}-\d{4}\b/g, " ");
+    const house = plain.match(romanHousePattern);
+    const ward = plain.match(/\b([a-z]+)(?:\s*-\s*|\s+)(?:ward|ku)\b/);
+    const wardKey = ward && romanKey(ward[1]);
+    const townKey = romanKey(plain.replace(romanHousePattern, " ")
+      .replace(ward?.[0] || /^$/, " ").replace(/\b(?:oosaka|osaka|japan|city|prefecture|shi|fu)\b/g, " "));
+    if (!house || !townKey) return null;
+
+    const matches = [];
+    for (const [romanWard, japaneseWard, towns] of osakaAddressDistricts) {
+      if (wardKey && romanKey(romanWard) !== wardKey) continue;
+      for (const [romanTown, japaneseTown] of towns) {
+        if (romanKey(romanTown) === townKey) matches.push(japaneseWard + japaneseTown);
+      }
+    }
+    if (matches.length !== 1) return null;
+    return `大阪府大阪市${matches[0]}${house.slice(1).join("-")}`;
+  }
+
   function addressText(text) {
     const clean = text.normalize("NFKC").trim().replace(/^日本[、,\s]*/, "")
       .replace(/^〒\s*\d{3}-\d{4}\s*/, "");
+    if (/[a-z]/i.test(clean) && !/\p{Script=Han}/u.test(clean)) return japaneseAddressFromRoman(clean);
     const house = clean.match(housePattern);
     return house ? clean.slice(0, house.index + house[0].length) : clean;
   }
@@ -182,7 +209,7 @@ const nearby = (() => {
     showResults([]);
     const query = input.value.trim();
     if (!query) {
-      showMessage("일본어 주소나 Google 지도 좌표를 입력해 주세요.");
+      showMessage("오사카 주소나 Google 지도 좌표를 입력해 주세요.");
       input.focus();
       return;
     }
@@ -213,6 +240,11 @@ const nearby = (() => {
     }
 
     const address = addressText(query);
+    if (!address) {
+      showMessage("영문 주소에서 위치를 찾지 못했어요. 구(Ward)와 동네 이름, 번지를 확인하거나 지도에서 찍어주세요.");
+      return;
+    }
+    const number = houseNumber(address);
     const request = new AbortController();
     addressRequest = request;
     const timeout = setTimeout(() => request.abort(), 10000);
@@ -227,7 +259,6 @@ const nearby = (() => {
         const point = validPoint(lat, lon);
         const label = properties?.title;
         if (!point || !label || !label.includes("大阪")) return [];
-        const number = houseNumber(address);
         return [{ point, label, approximate: !number || number !== houseNumber(label) }];
       }).slice(0, 6);
       if (addressRequest !== request) return;
@@ -236,7 +267,7 @@ const nearby = (() => {
         return;
       }
       showMessage(matches.length ? "주소를 선택해 주세요. 번지가 생략된 결과는 지도에서 위치를 확인할 수 있어요."
-        : "오사카에서 주소를 찾지 못했어요. 일본어 주소를 확인하거나 지도에서 찍어주세요.");
+        : "오사카에서 주소를 찾지 못했어요. 주소를 확인하거나 지도에서 찍어주세요.");
       showResults(matches);
     } catch {
       if (addressRequest === request) showMessage("주소 검색에 연결하지 못했어요. 잠시 후 다시 시도하거나 지도에서 찍어주세요.");
