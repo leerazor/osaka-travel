@@ -17,6 +17,7 @@ const stationNames = {
   Fukushima: "후쿠시마역", "Tenjimbashisuji Rokuchome": "덴진바시스지로쿠초메역",
 };
 const mealNames = { lunch: "점심", dinner: "저녁" };
+const reservationNames = { available: "예약 가능", unavailable: "예약 불가", conditional: "조건부 예약" };
 const priceOptions = { all: "전체", under: "1만 엔 이하", over: "1만 엔 이상" };
 const michelinNames = {
   star1: "미쉐린 1스타",
@@ -37,6 +38,7 @@ const genrePicker = byId("genre-picker");
 const genreSearch = byId("genre-search");
 const locationFilter = byId("location");
 const recognitionFilter = byId("recognition");
+const reservationFilter = byId("reservation");
 const michelinOnly = byId("michelin-only");
 const sortFilter = byId("sort");
 const distanceOption = byId("distance-sort");
@@ -207,6 +209,10 @@ function locationTag(label, value) {
   return cardFilter(label, active, () => { locationFilter.value = active ? "all" : value; });
 }
 
+function reservationGroup(status) {
+  return status === "conditional" ? "available" : status;
+}
+
 function recognitionBadges(restaurant, full = false) {
   const badges = element("div", "badges");
   if (restaurant.award) {
@@ -247,6 +253,14 @@ function cardFor(restaurant, meal, genre, distance) {
   tags.append(cardFilter(genreNames[cardGenre], genreActive, () => {
     selectedGenre = genreActive ? "all" : cardGenre;
   }));
+  const status = restaurant.bookingStatus;
+  if (status) {
+    const group = reservationGroup(status);
+    const active = reservationFilter.value === group;
+    tags.append(cardFilter(reservationNames[status], active, () => {
+      reservationFilter.value = active ? "all" : group;
+    }));
+  }
   if (distance !== null) tags.append(element("span", "card-distance", `직선 ${Math.round(distance)}m`));
   title.append(tags, element("h3", "", restaurant.name));
   const rating = element("div", "rating");
@@ -292,7 +306,7 @@ function openDetails(restaurant) {
     ["점심 / 1인", restaurant.lunch ? formatBudget(restaurant.lunch) : "타베로그 점심 예산 미표기"],
     ["저녁 / 1인", restaurant.dinner ? formatBudget(restaurant.dinner) : "타베로그 저녁 예산 미표기"],
     ["가까운 역", restaurant.access],
-    ["예약", restaurant.booking || "타베로그에서 확인"],
+    ["예약", restaurant.booking || "예약 정보 미확인 · 타베로그에서 확인"],
     [restaurant.address ? "주소" : "위치", addressLink],
   ];
   for (const [label, value] of rows) {
@@ -335,6 +349,7 @@ function render() {
   const location = values.get("location");
   const price = values.get("price");
   const recognition = values.get("recognition");
+  const reservation = values.get("reservation");
   const mealFilter = values.get("meal");
   const sort = values.get("sort");
   const matches = [];
@@ -343,6 +358,7 @@ function render() {
     const meal = selectedMeal(restaurant, mealFilter);
     const range = restaurant[meal];
     if ((mealFilter !== "default" && !range) || !matchesPrice(range, price) || !matchesRecognition(restaurant, recognition)) continue;
+    if (reservation !== "all" && reservationGroup(restaurant.bookingStatus) !== reservation) continue;
     if (area !== "all" && restaurant.area !== area) continue;
     if (location !== "all" && location !== "station:" + restaurant.mapStation &&
         location !== "district:" + restaurant.district) continue;
@@ -365,6 +381,7 @@ function render() {
   if (location !== "all") headings.push(locationFilter.selectedOptions[0].textContent);
   if (genre !== "all") headings.push(genreNames[genre]);
   if (recognition !== "all") headings.push(recognitionFilter.selectedOptions[0].textContent);
+  if (reservation !== "all") headings.push(reservationNames[reservation]);
   byId("list-title").textContent = headings.join(" · ") || "맛집 목록";
   michelinOnly.setAttribute("aria-pressed", String(isMichelinFilter(recognition)));
   byId("open-genre").textContent = genreNames[genre] || "전체 장르";

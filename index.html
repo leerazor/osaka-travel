@@ -8,12 +8,12 @@
   <title>오사카 맛집 지도 · 난바·우메다</title>
   <link rel="stylesheet" href="./leaflet.css">
   <link rel="stylesheet" href="./styles.css?v=6">
-  <script src="./restaurants.js?v=3" defer></script>
+  <script src="./restaurants.js?v=4" defer></script>
   <script src="./venue-coordinates.js?v=1" defer></script>
   <script src="./leaflet.js" defer></script>
   <script src="./osaka-addresses.js?v=1" defer></script>
   <script src="./nearby.js?v=3" defer></script>
-  <script src="./app.js?v=6" defer></script>
+  <script src="./app.js?v=7" defer></script>
 </head>
 <body>
   <a class="skip" href="#results">맛집 목록으로 건너뛰기</a>
@@ -106,6 +106,14 @@
         <div class="options" id="price-options"></div>
       </fieldset>
       <div class="filter-bottom">
+        <label class="select-label" for="reservation">
+          <span>예약</span>
+          <select id="reservation" name="reservation">
+            <option value="all">전체</option>
+            <option value="available">예약 가능</option>
+            <option value="unavailable">예약 불가</option>
+          </select>
+        </label>
         <label class="select-label" for="meal">
           <span>식사</span>
           <select id="meal" name="meal">
