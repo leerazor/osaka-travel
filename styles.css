@@ -69,6 +69,24 @@ h1 { margin: 0; font-size: clamp(2.15rem, 6vw, 4rem); line-height: 1.13; letter-
 
 .filter-panel { margin-block: 18px 24px; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; background: var(--card); }
 .filter-top { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
+.nearby-panel { margin-bottom: 13px; border: 1px solid var(--line); border-radius: 9px; background: #faf9f4; }
+.nearby-panel > summary { cursor: pointer; padding: 10px 11px; }
+#nearby-summary { color: var(--muted); margin-left: 4px; font-size: .875rem; }
+.nearby-panel:has(#nearby-status:not([hidden])) #nearby-summary { color: #315a31; font-weight: 750; }
+.nearby-body { padding: 0 10px 10px; }
+.destination-entry { display: flex; gap: 6px; }
+#destination { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; background: var(--card); color: var(--ink); }
+.nearby-actions, .destination-map-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.nearby-body button, .destination-map-controls button, .destination-map-controls a { min-height: 40px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: .875rem; font-weight: 700; }
+.destination-map-controls a { display: inline-flex; align-items: center; text-decoration: none; }
+.nearby-body button:hover, .destination-map-controls button:hover, .destination-map-controls a:hover { background: var(--soft-green); }
+#find-destination, #apply-map-point { background: var(--forest); color: white; white-space: nowrap; }
+#apply-map-point:disabled { opacity: .5; cursor: default; }
+.nearby-note, .nearby-message, .nearby-status, #map-feedback { margin: 7px 0 0; font-size: .875rem; color: var(--muted); }
+.nearby-status { color: #315a31; font-weight: 750; overflow-wrap: anywhere; }
+#nearby-jump { display: inline-flex; min-height: 40px; align-items: center; font-size: .875rem; font-weight: 750; text-underline-offset: 3px; }
+.destination-results { display: grid; gap: 5px; margin-top: 6px; }
+.destination-results button { text-align: left; overflow-wrap: anywhere; }
 .search { flex: 1; min-width: 0; position: relative; }
 .search::before {
   content: "";
@@ -138,6 +156,7 @@ select {
 .card-filter { position: relative; z-index: 1; min-height: 32px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); font-size: .82rem; font-weight: 700; text-align: left; }
 .card-filter:hover { background: var(--soft-green); }
 .card-filter[aria-pressed="true"] { border-color: var(--forest); background: var(--forest); color: white; }
+.card-distance { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 6px; background: var(--soft-green); color: #315a31; font-size: .82rem; font-weight: 750; white-space: nowrap; }
 .card h3 { margin: 0; color: var(--ink); font-size: 1.19rem; letter-spacing: -.035em; line-height: 1.26; overflow-wrap: anywhere; }
 .rating { flex: none; background: var(--soft-green); border-radius: 9px; color: #263b24; padding: 5px 8px; text-align: center; line-height: 1.11; }
 .rating strong { display: block; font-size: 1.12rem; font-variant-numeric: tabular-nums; font-weight: 820; }
@@ -175,6 +194,9 @@ button.badge-michelin { position: relative; z-index: 1; min-height: 32px; }
 dialog { width: min(540px, calc(100% - 24px)); max-height: min(86dvh, 720px); padding: 0; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--card); overscroll-behavior: contain; }
 dialog::backdrop { background: #172018a8; }
 body:has(dialog[open]) { overflow: hidden; }
+.destination-map-inner { position: relative; padding: 13px 14px 15px; }
+.destination-map-inner h2 { margin: 0 50px 0 0; font-size: 1.25rem; }
+#destination-map { height: min(44dvh, 370px); margin-top: 9px; border-radius: 9px; background: #e7eee3; overflow: hidden; }
 .dialog-inner { position: relative; padding: 23px 22px; }
 .close-detail { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; color: var(--forest); background: var(--card); line-height: 1; font-size: 1.5rem; }
 .detail-kicker { margin: 0 42px 4px 0; color: var(--muted); font-size: .88rem; font-weight: 750; }

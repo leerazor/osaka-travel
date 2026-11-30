@@ -38,6 +38,8 @@ const genreSearch = byId("genre-search");
 const locationFilter = byId("location");
 const recognitionFilter = byId("recognition");
 const michelinOnly = byId("michelin-only");
+const sortFilter = byId("sort");
+const distanceOption = byId("distance-sort");
 let selectedGenre = "all";
 let visibleLimit = pageSize;
 
@@ -227,7 +229,7 @@ function recognitionBadges(restaurant, full = false) {
   return badges;
 }
 
-function cardFor(restaurant, meal, genre) {
+function cardFor(restaurant, meal, genre, distance) {
   const card = element("article", "card");
   const top = element("div", "card-top");
   const title = element("div");
@@ -243,6 +245,7 @@ function cardFor(restaurant, meal, genre) {
   tags.append(cardFilter(genreNames[cardGenre], genreActive, () => {
     selectedGenre = genreActive ? "all" : cardGenre;
   }));
+  if (distance !== null) tags.append(element("span", "card-distance", `직선 ${Math.round(distance)}m`));
   title.append(tags, element("h3", "", restaurant.name));
   const rating = element("div", "rating");
   rating.setAttribute("aria-label", `타베로그 평점 ${restaurant.rating.toFixed(2)}`);
@@ -298,6 +301,15 @@ function openDetails(restaurant) {
 
   const links = element("div", "detail-links");
   links.append(externalLink("Google 지도", mapsUrl, "map"), externalLink("타베로그", restaurant.tabelog));
+  if (nearby.point) {
+    const params = new URLSearchParams({
+      api: "1",
+      origin: nearby.point.join(","),
+      destination: (restaurant.japanese || restaurant.english) + " " + mapLocation,
+      travelmode: "walking",
+    });
+    links.append(externalLink("목적지에서 도보", "https://www.google.com/maps/dir/?" + params));
+  }
   if (restaurant.michelin) links.append(externalLink("미쉐린 가이드", restaurant.michelin.url));
 
   content.replaceChildren(
@@ -334,17 +346,20 @@ function render() {
         location !== "district:" + restaurant.district) continue;
     if (genre !== "all" && !restaurant.genres.includes(genre)) continue;
     if (!queryTerms.every((term) => searchIndex.get(restaurant).includes(term))) continue;
-    matches.push({ restaurant, meal, range });
+    const distance = nearby.point ? nearby.distanceTo(nearby.venuePoint(restaurant)) : null;
+    if (nearby.point && (distance === null || distance > nearby.radius)) continue;
+    matches.push({ restaurant, meal, range, distance });
   }
 
   const byRating = (a, b) => b.restaurant.rating - a.restaurant.rating || a.restaurant.name.localeCompare(b.restaurant.name, "ko");
-  matches.sort(byRating);
+  matches.sort(sort === "distance" ? (a, b) => a.distance - b.distance || byRating(a, b) : byRating);
   const ranked = genre === "all" ? matches : matches.slice(0, genreLimit);
   if (sort === "price-low") ranked.sort((a, b) => (a.range?.[0] ?? Infinity) - (b.range?.[0] ?? Infinity) || byRating(a, b));
   if (sort === "price-high") ranked.sort((a, b) => (b.range?.[1] ?? -1) - (a.range?.[1] ?? -1) || byRating(a, b));
   const shown = ranked.slice(0, visibleLimit);
-  cards.replaceChildren(...shown.map(({ restaurant, meal }) => cardFor(restaurant, meal, genre)));
+  cards.replaceChildren(...shown.map(({ restaurant, meal, distance }) => cardFor(restaurant, meal, genre, distance)));
   const headings = [];
+  if (nearby.point) headings.push(`목적지 반경 ${nearby.radius}m`);
   if (location !== "all") headings.push(locationFilter.selectedOptions[0].textContent);
   if (genre !== "all") headings.push(genreNames[genre]);
   if (recognition !== "all") headings.push(recognitionFilter.selectedOptions[0].textContent);
@@ -353,6 +368,9 @@ function render() {
   byId("open-genre").textContent = genreNames[genre] || "전체 장르";
   byId("open-genre").setAttribute("aria-label", "장르 선택 · " + (genreNames[genre] || "전체 장르"));
   byId("result-count").textContent = `${ranked.length}곳`;
+  const nearbyJump = byId("nearby-jump");
+  nearbyJump.hidden = !nearby.point;
+  if (nearby.point) nearbyJump.textContent = `주변 식당 ${ranked.length}곳 보기`;
   byId("empty").hidden = ranked.length > 0;
   const more = byId("load-more");
   more.hidden = shown.length >= ranked.length;
@@ -364,6 +382,13 @@ function renderFromStart() {
   render();
 }
 
+function syncDistanceSort() {
+  distanceOption.hidden = !nearby.point;
+  distanceOption.disabled = !nearby.point;
+  if (nearby.point) sortFilter.value = "distance";
+  else if (sortFilter.value === "distance") sortFilter.value = "rating";
+}
+
 byId("total-count").textContent = restaurants.length;
 byId("category-count").textContent = genres.length;
 renderOptions(byId("area-options"), "area", { all: "전체", ...areaNames });
@@ -372,12 +397,18 @@ renderOptions(byId("price-options"), "price", priceOptions);
 
 filters.addEventListener("submit", (event) => event.preventDefault());
 filters.addEventListener("change", renderFromStart);
+filters.addEventListener("nearbychange", () => {
+  syncDistanceSort();
+  renderFromStart();
+});
 michelinOnly.addEventListener("click", () => {
   recognitionFilter.value = isMichelinFilter(recognitionFilter.value) ? "all" : "michelin";
   renderFromStart();
 });
 filters.addEventListener("reset", () => {
   selectedGenre = "all";
+  nearby.clear(false);
+  syncDistanceSort();
   setTimeout(renderFromStart, 0);
 });
 byId("open-genre").addEventListener("click", () => {
